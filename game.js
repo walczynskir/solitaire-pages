@@ -316,6 +316,33 @@ reset.addEventListener('close', () => {
 });
 const refreshToolbar = GamesChestToolbar.mount(toolbar);
 
+const defeat = byId('defeat');
+const defeatWindow = GamesChestDialogWindow.mount(defeat, {
+  accentHeader: true,
+  restoreFocus() {
+    const last = game.moves.at(-1);
+    const target = last ? byId('holes').querySelector('[data-field="' + last[1] + '"]') : byId('new-game');
+    target?.focus({ preventScroll: true });
+  },
+});
+byId('view-board').addEventListener('click', () => defeat.close());
+byId('play-again').addEventListener('click', () => {
+  defeat.close();
+  restart(preferences.variant, preferences.target);
+});
+
+function showDefeat(pegs) {
+  const text = labels();
+  const reasons = [];
+  if (!boards[game.variant].jumps(pegs).length) reasons.push(text.noJumps);
+  if (game.target.length) reasons.push(text.missed);
+  byId('defeat-reason').textContent = reasons.join(' ');
+  byId('defeat-pegs').textContent = pegs.length;
+  byId('defeat-jumps').textContent = game.moves.length - 1;
+  defeatWindow.render({ heading: text.defeat, closeLabel: text.close });
+  defeatWindow.open();
+}
+
 const openingCheck = createCheck();
 let openingHint;
 function checkOpening() {
@@ -355,6 +382,7 @@ function commit() {
   save();
   render();
   GameVictory(result === 'won', labels().win, byId('holes'));
+  if (result === 'lost') showDefeat(pegs);
 }
 for (const [action, button] of Object.entries(buttons)) {
   button.addEventListener('click', () => {
@@ -401,13 +429,14 @@ function draw(hint) {
       target && text.target, destination && text.land].filter(Boolean).join(', '));
     cell.setAttribute('aria-disabled', Boolean(result || (!filled && !destination)));
   });
-  const end = result === 'won' ? 'win' : game.target.length ? 'missed' : 'lost';
+  const end = result === 'won' ? 'win' : legal.length ? 'missed' : 'lost';
   const step = !game.moves.length ? 'remove' : selected ? 'land' : 'choose';
   const instructions = byId('instructions');
   let prompt = hint || step;
   if (openingHint && (!selected && !hint || openingHint === 'badOpening')) prompt = openingHint;
   if (result) prompt = end;
   instructions.toggleAttribute('data-opening-warning', prompt === 'badOpening');
+  instructions.toggleAttribute('data-defeat', result === 'lost');
   instructions.textContent = text[prompt];
   byId('remaining').textContent = pegs.length;
   byId('jump-count').textContent = Math.max(0, game.moves.length - 1);

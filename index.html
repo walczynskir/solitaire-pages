@@ -151,7 +151,7 @@
   </section>
   <div class="footer-details">
     <a id="credits-link" href="credits.html" data-footer-copy="credits" translate="no">Autorzy i licencje</a>
-    <span id="footer-version" translate="no">v0.6.0</span>
+    <span id="footer-version" translate="no">v0.7.0</span>
     <span id="save-note" role="status" translate="no"></span>
   </div>
 </footer>
@@ -184,6 +184,18 @@
   </dialog>
 
   <dialog id="game-picker"></dialog>
+
+  <dialog id="defeat" aria-describedby="defeat-reason">
+    <p id="defeat-reason"></p>
+    <dl id="defeat-stats">
+      <div><dt data-copy="pegs"></dt><dd id="defeat-pegs"></dd></div>
+      <div><dt data-copy="jumps"></dt><dd id="defeat-jumps"></dd></div>
+    </dl>
+    <div data-gc-dialog-footer>
+      <button type="button" class="gc-dialog-button" id="view-board" data-copy="viewBoard"></button>
+      <button type="button" class="gc-dialog-button primary gc-theme-action" id="play-again" data-copy="newGame"></button>
+    </div>
+  </dialog>
 
   <dialog id="new-game-dialog" class="gc-new-game-dialog">
     <form method="dialog" class="gc-new-game-dialog__layout">
