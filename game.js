@@ -1,4 +1,4 @@
-import { mountGamePage } from './vendor/games-chest-ui/game-page.js';
+import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js';
 import { mountGameHeader } from './vendor/games-chest-ui/game-header.js';
 import { mountSettingsDialog } from './vendor/games-chest-ui/shared-settings.js';
 import { renderUndoButtons, undoRedoText } from './vendor/games-chest-ui/shared-undo-redo.js';
@@ -107,7 +107,7 @@ function changePreferences(changes) {
 }
 
 const shelf = byId('history');
-const layout = mountGamePage(page, {
+mountGamePage(page, {
   header: byId('game-header'), progress: byId('my-progress'), toolbar, board,
   main: page.querySelector('main'), footer: page.querySelector('footer'),
 });
@@ -539,10 +539,12 @@ function render() {
 byId('language').addEventListener('change', event => changePreferences({ language: event.target.value }));
 byId('contrast').addEventListener('click', () => changePreferences({ contrast: !preferences.contrast }));
 byId('large').addEventListener('change', event => changePreferences({ large: event.target.checked }));
-byId('fullscreen').addEventListener('click', () => {
-  fullscreen = !fullscreen;
-  layout.setFullscreen(fullscreen);
-  render();
+bindGamePageFullscreen(page, {
+  useNative: () => false,
+  onChange(active) {
+    fullscreen = active;
+    render();
+  },
 });
 
 const { exportButton, importButton, file, status } = settings.backup;
