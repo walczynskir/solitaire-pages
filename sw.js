@@ -1,5 +1,5 @@
-const release = "1.1.0";
-const revision = "0a754978c93fd375f2e5a645c90a457a88f5a34cc8289ae341ed31673e06385e";
+const release = "1.1.1";
+const revision = "ea8ebaad547d5643811a4604b409a78a32da41a97d7ae1eee87340786a9692cf";
 const files = [
   "UI-NOTICES.md",
   "check-target.js",
@@ -80,6 +80,7 @@ const files = [
   "vendor/games-chest-ui/progress-overview.css",
   "vendor/games-chest-ui/progress-overview.js",
   "vendor/games-chest-ui/progress-summary.css",
+  "vendor/games-chest-ui/pwa-manifest.js",
   "vendor/games-chest-ui/settings-gear.svg",
   "vendor/games-chest-ui/shared-footer.css",
   "vendor/games-chest-ui/shared-footer.js",
@@ -126,7 +127,11 @@ self.addEventListener('message', event => {
   if (event.data === 'game-update-version') event.ports[0]?.postMessage(release);
 });
 
+importScripts('./vendor/games-chest-ui/pwa-manifest.js');
+const handleManifest = self.createGameManifestHandler(cacheName, files);
+
 self.addEventListener('fetch', event => {
+  if (handleManifest(event)) return;
   const { request } = event;
   if (request.method !== 'GET' || !request.url.startsWith(scope)) return;
   const url = new URL(request.url);
