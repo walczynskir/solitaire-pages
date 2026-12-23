@@ -1,12 +1,12 @@
-import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js';
-import { mountGameHeader } from './vendor/games-chest-ui/game-header.js';
-import { mountSettingsDialog } from './vendor/games-chest-ui/shared-settings.js';
-import { renderUndoButtons, undoRedoText } from './vendor/games-chest-ui/shared-undo-redo.js';
-import { mountHistoryPanel } from './vendor/games-chest-ui/history-panel.js';
+import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.15.0-85c30b876e3b';
+import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.15.0-85c30b876e3b';
+import { mountSettingsDialog } from './vendor/games-chest-ui/shared-settings.js?v=1.15.0-85c30b876e3b';
+import { renderUndoButtons, undoRedoText } from './vendor/games-chest-ui/shared-undo-redo.js?v=1.15.0-85c30b876e3b';
+import { mountHistoryPanel } from './vendor/games-chest-ui/history-panel.js?v=1.15.0-85c30b876e3b';
 import { copy, languages } from './strings.js';
 import { migrateSave } from './migration.js';
 import { boards, initialVariant, validVariant } from './engine.js';
-import { resume, position, act, newMatch, validId } from './session.js';
+import { resume, position, act, newMatch, validId } from './session.js?v=1.1.4';
 import { creditSinglePegWin, mergeProgress, record, updateRewards, validFinishes } from './progress.js';
 
 const storageKey = 'peg-solitaire';

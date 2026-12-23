@@ -1,5 +1,5 @@
-const release = "1.1.3";
-const revision = "9a6ce127e8b73b40dd1f9108ffb023a55bb1270f863923883e0ea1e1e3e667ce";
+const release = "1.1.4";
+const revision = "6b9ce034e9cf6fb561dcfc9da1c8c0cba4b4834817028cb9157dbfeee9f22154";
 const files = [
   "UI-NOTICES.md",
   "check-target.js",
