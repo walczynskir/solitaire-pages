@@ -1,8 +1,8 @@
-import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.18.1-54d6ad2d7be5';
-import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.18.1-54d6ad2d7be5';
-import { mountSettingsDialog } from './vendor/games-chest-ui/shared-settings.js?v=1.18.1-54d6ad2d7be5';
-import { renderUndoButtons, undoRedoText } from './vendor/games-chest-ui/shared-undo-redo.js?v=1.18.1-54d6ad2d7be5';
-import { mountHistoryPanel } from './vendor/games-chest-ui/history-panel.js?v=1.18.1-54d6ad2d7be5';
+import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.18.2-da1e846263db';
+import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.18.2-da1e846263db';
+import { mountSettingsDialog } from './vendor/games-chest-ui/shared-settings.js?v=1.18.2-da1e846263db';
+import { renderUndoButtons, undoRedoText } from './vendor/games-chest-ui/shared-undo-redo.js?v=1.18.2-da1e846263db';
+import { mountHistoryPanel } from './vendor/games-chest-ui/history-panel.js?v=1.18.2-da1e846263db';
 import { copy, languages } from './strings.js?v=1.1.5';
 import { migrateSave } from './migration.js';
 import { boards, initialVariant, validVariant } from './engine.js';
