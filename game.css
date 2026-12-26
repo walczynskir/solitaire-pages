@@ -133,29 +133,9 @@ body {
 #editor { width: min(100%,340px); margin: .4em auto; }
 #editor .cell[aria-pressed=true] > span { outline: none; }
 #empty-log { margin: .25em auto .6em; text-align: center; }
-#log, #log-sort {
+#log {
   max-width: 22em;
   margin: 0 auto;
-}
-#log-sort:not([hidden]) {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: .3em;
-  flex-wrap: wrap;
-  padding-bottom: .6em;
-}
-#log-sort span { font-size: .92em; font-weight: 600; }
-#log-order {
-  max-width: 100%;
-  min-height: 44px;
-  font: inherit;
-  font-size: .92em;
-  padding-inline: .5em;
-  border: 1px solid var(--palette-line);
-  border-radius: var(--palette-control-radius);
-  color: var(--palette-ink);
-  background-color: var(--palette-paper);
 }
 #log {
   padding: 0;

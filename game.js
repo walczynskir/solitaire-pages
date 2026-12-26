@@ -1,8 +1,8 @@
-import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.29.0-110a0cbdd4ea';
-import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.29.0-110a0cbdd4ea';
-import { mountSettingsDialog } from './vendor/games-chest-ui/shared-settings.js?v=1.29.0-110a0cbdd4ea';
-import { renderUndoButtons, undoRedoText } from './vendor/games-chest-ui/shared-undo-redo.js?v=1.29.0-110a0cbdd4ea';
-import { mountHistoryPanel } from './vendor/games-chest-ui/history-panel.js?v=1.29.0-110a0cbdd4ea';
+import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.30.0-1edfd965221d';
+import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.30.0-1edfd965221d';
+import { mountSettingsDialog } from './vendor/games-chest-ui/shared-settings.js?v=1.30.0-1edfd965221d';
+import { renderUndoButtons, undoRedoText } from './vendor/games-chest-ui/shared-undo-redo.js?v=1.30.0-1edfd965221d';
+import { mountHistoryOrder, mountHistoryPanel } from './vendor/games-chest-ui/history-panel.js?v=1.30.0-1edfd965221d';
 import { copy, languages } from './strings.js?v=1.1.5';
 import { migrateSave } from './migration.js';
 import { boards, initialVariant, validVariant } from './engine.js';
@@ -441,17 +441,16 @@ function draw(hint) {
   byId('remaining').textContent = pegs.length;
   byId('jump-count').textContent = Math.max(0, game.moves.length - 1);
 }
-const order = byId('log-order');
-order.addEventListener('change', () => {
-  renderMoves(labels());
-  byId('moves').querySelector('[data-gc-history-scroll]').scrollTop = 0;
+const order = mountHistoryOrder(byId('log-sort'), {
+  list: byId('log'),
+  onChange: () => renderMoves(labels())
 });
 
 function renderMoves(text) {
   const log = byId('log');
   const [opening, ...jumps] = game.moves;
   byId('empty-log').hidden = Boolean(opening);
-  byId('log-sort').hidden = jumps.length < 2;
+  order.update(jumps.length, preferences.language);
   log.hidden = !opening;
   log.replaceChildren();
   if (!opening) return;
@@ -467,7 +466,7 @@ function renderMoves(text) {
   log.append(start);
 
   for (let offset = 0; offset < jumps.length; offset++) {
-    const i = order.value === 'last' ? jumps.length - offset : offset + 1;
+    const i = order.index(offset) + 1;
     const [from, to] = jumps[i-1];
     const row = document.createElement('li');
     row.className = 'log-jump';
