@@ -3,10 +3,11 @@ import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.35.0
 import { mountSettingsDialog } from './vendor/games-chest-ui/shared-settings.js?v=1.35.0-2e72a23fcfcb';
 import { renderUndoButtons, undoRedoText } from './vendor/games-chest-ui/shared-undo-redo.js?v=1.35.0-2e72a23fcfcb';
 import { mountHistoryOrder, mountHistoryPanel } from './vendor/games-chest-ui/history-panel.js?v=1.35.0-2e72a23fcfcb';
-import { copy, languages } from './strings.js?v=1.1.5';
+import { copy, languages } from './strings.js?v=1.7.0';
 import { migrateSave } from './migration.js';
 import { boards, initialVariant, validVariant } from './engine.js';
-import { resume, position, act, newMatch, validId } from './session.js?v=1.1.4';
+import { puzzles, validPuzzle, numberFor, targetFor } from './puzzles.js';
+import { resume, position, act, newMatch, validId } from './session.js?v=1.7.0';
 import { creditSinglePegWin, mergeProgress, record, updateRewards, validFinishes } from './progress.js';
 
 const storageKey = 'peg-solitaire';
@@ -20,7 +21,7 @@ const { standardIds, scenicIds } = gallery.catalogue;
 const themeIds = [...standardIds, ...scenicIds];
 const schema = {
   game: storageKey, languages,
-  options: { undo: value => typeof value === 'boolean', target: boards.french.validTarget, variant: validVariant },
+  options: { undo: value => typeof value === 'boolean', target: boards.french.validTarget, variant: validVariant, puzzle: validPuzzle },
   validProgress: data => data && typeof data.results === 'object' && data.results &&
     !Array.isArray(data.results) && Object.entries(data.results).every(([id, value]) =>
       validId(id) && ['won', 'lost'].includes(value)) &&
@@ -28,9 +29,13 @@ const schema = {
 };
 function parseBackup(source) {
   // 0.1.0 stored only a French target. Validate the original envelope before migrating.
-  const legacy = JSON.parse(source)?.configuration?.options?.variant === undefined;
-  const { undo, target } = schema.options;
-  const data = GamesChestBackup.parse(source, legacy ? { ...schema, options: { undo, target } } : schema);
+  const options = JSON.parse(source)?.configuration?.options;
+  const legacy = options?.variant === undefined;
+  const { undo, target, variant } = schema.options;
+  const fields = legacy ? { undo, target } : options.puzzle === undefined ? { undo, target, variant } : schema.options;
+  const data = GamesChestBackup.parse(source, { ...schema, options: fields });
+  data.preferences.puzzle ??= '';
+  if (data.preferences.puzzle && puzzles[data.preferences.puzzle].variant !== data.preferences.variant) throw Error('Invalid puzzle');
   if (legacy) {
     data.preferences.variant = 'french';
     recoverFrenchWins(data.progress);
@@ -59,6 +64,7 @@ let preferences = {
   language: languages.includes(previous.language) ? previous.language : 'pl',
   theme: [...standardIds, ...progress.unlocked].includes(previous.theme) ? previous.theme : 'classic',
   large: previous.large === true, contrast: previous.contrast === true,
+  puzzle: validPuzzle(previous.puzzle) && puzzles[previous.puzzle]?.variant === initial ? previous.puzzle : '',
   undo: previous.undo === true, variant: initial,
   target: boards[initial].validTarget(previous.target) ? previous.target : [],
 };
@@ -68,7 +74,7 @@ progress.finishes ??= {};
 if (legacyResults) {
   if (saved.preferences && previous.variant === undefined) recoverFrenchWins(progress);
   const pegs = position(game);
-  const outcome = boards[game.variant].outcome(pegs, game.target);
+  const outcome = boards[game.variant].outcome(pegs, targetFor(game));
   if (outcome === 'won') creditSinglePegWin(progress, game, pegs.length);
   if (outcome && outcome === progress.results[game.id]) progress.finishes[game.id] = game.variant;
 }
@@ -77,8 +83,19 @@ let stats = updateRewards(progress);
 let selected = null;
 let fullscreen = false;
 let saveFailed = false;
+function objective(text, id) {
+  if (id === 'corsair') return text.opposite;
+  if (id === 'englishSolitaire') return text.single;
+  return puzzles[id].target.length === 1 ? text.centreGoal : text.markedGoal;
+}
 function variantText(language) {
   const text = copy[language] ?? copy.en;
+  if (game.puzzle) {
+    const goal = objective(text, game.puzzle);
+    const remove = puzzles[game.puzzle].start ? '' : text.removeAny;
+    return { ...text, rules: [remove, text.jumpRule, goal].filter(Boolean).join(' '),
+      remove: [remove, goal].join(' '), choose: goal, boardHelp: '', goalHelp: '' };
+  }
   const opening = game.variant === 'english' ? 19 : 1;
   const format = key => text[key].replace('{opening}', opening);
   return { ...text, rules: format('rules'), remove: game.target.length ? text.removeAny : format('remove') };
@@ -191,6 +208,8 @@ const choices = byId('choices');
 const goalRadios = reset.querySelectorAll('input[name=goal]');
 const variants = reset.querySelectorAll('input[name=variant]');
 const chosenVariant = () => reset.querySelector('input[name=variant]:checked').value;
+const modes = reset.querySelectorAll('input[name=mode]');
+const chosenPuzzle = () => modes[1].checked ? reset.querySelector('input[name=puzzle]:checked').value : '';
 const editor = byId('editor');
 const targetStatus = byId('target-status');
 const startButton = reset.querySelector('[value=restart]');
@@ -251,13 +270,24 @@ function checkTarget(variant, draft, custom) {
     }, () => show('stillChecking', false), 3000);
   }, 160);
 }
-for (const radio of variants) {
-  const shape = radio.parentElement.querySelector('.shape');
-  for (const { row, col } of boards[radio.value].fields) {
+function drawShape(shape, variant, occupied) {
+  shape.dir = 'ltr';
+  for (const { id, row, col } of boards[variant].fields) {
     const dot = document.createElement('span');
     dot.style.gridArea = (row+1) + ' / ' + (col+1);
+    if (occupied && !occupied.includes(id)) dot.className = 'vacant';
     shape.append(dot);
   }
+}
+for (const radio of variants) drawShape(radio.parentElement.querySelector('.shape'), radio.value);
+for (const [id, { variant, target, start }] of Object.entries(puzzles)) {
+  const tile = document.createElement('label');
+  tile.className = 'gc-new-game-dialog__option';
+  tile.innerHTML = '<input type="radio" name="puzzle"><span class="shape" aria-hidden="true"></span><span></span>';
+  tile.firstElementChild.value = id;
+  tile.lastElementChild.dataset.copy = id;
+  drawShape(tile.querySelector('.shape'), variant, target.length > 1 ? target : start);
+  byId(variant + '-puzzles').append(tile);
 }
 function toggleTarget(id) {
   const variant = chosenVariant();
@@ -268,7 +298,10 @@ function toggleTarget(id) {
 function drawEditor() {
   const variant = chosenVariant();
   const draft = drafts[variant];
-  const custom = goalRadios[1].checked;
+  const puzzle = chosenPuzzle();
+  byId('classic-options').hidden = Boolean(puzzle);
+  byId('puzzle-options').hidden = !puzzle;
+  const custom = !puzzle && goalRadios[1].checked;
   const rules = boards[variant];
   byId('design').hidden = !custom;
   checkTarget(variant, draft, custom && !choices.hidden);
@@ -291,28 +324,33 @@ function ask(opener, options) {
   if (preferences.target.length) drafts[preferences.variant] = preferences.target;
   const radio = [...variants].find(input => input.value === preferences.variant);
   radio.checked = true;
+  const puzzleRadio = reset.querySelector('input[name=puzzle][value="' + (preferences.puzzle || 'corsair') + '"]');
+  puzzleRadio.checked = true;
+  modes[preferences.puzzle ? 1 : 0].checked = true;
   goalRadios[preferences.target.length ? 1 : 0].checked = true;
   drawEditor();
-  openReset({ opener, initialFocus: options ? radio : undefined });
+  openReset({ opener, initialFocus: options ? (preferences.puzzle ? modes[1] : radio) : undefined });
   reset.querySelector('.gc-new-game-dialog__body').scrollTop = 0;
 }
-function restart(variant, target) {
+function restart(variant, target, puzzle) {
   if (pending()) recordResult('interrupted');
-  preferences = { ...preferences, variant, target };
+  preferences = { ...preferences, variant, target, puzzle };
   game = newMatch(preferences);
   drawer.reset();
   commit();
 }
 const updateNewGame = GamesChestNewGame.mount(byId('new-game-controls'), {
   startId: 'new-game', optionsId: 'options', dialog: reset,
-  onStart: opener => pending() ? ask(opener, false) : restart(preferences.variant, preferences.target),
+  onStart: opener => pending() ? ask(opener, false) : restart(preferences.variant, preferences.target, preferences.puzzle),
   onOptions: opener => ask(opener, true),
 });
 reset.addEventListener('close', () => {
   stopCheck();
   if (reset.returnValue !== 'restart') return;
   const variant = chosenVariant();
-  restart(variant, goalRadios[1].checked ? drafts[variant] : []);
+  const puzzle = chosenPuzzle();
+  if (puzzle) restart(puzzles[puzzle].variant, [], puzzle);
+  else restart(variant, goalRadios[1].checked ? drafts[variant] : [], '');
 });
 const refreshToolbar = GamesChestToolbar.mount(toolbar);
 
@@ -328,17 +366,19 @@ const defeatWindow = GamesChestDialogWindow.mount(defeat, {
 byId('view-board').addEventListener('click', () => defeat.close());
 byId('play-again').addEventListener('click', () => {
   defeat.close();
-  restart(preferences.variant, preferences.target);
+  restart(preferences.variant, preferences.target, preferences.puzzle);
 });
 
+const hasOpening = () => !puzzles[game.puzzle]?.start;
+const jumpCount = () => Math.max(0, game.moves.length - Number(hasOpening()));
 function showDefeat(pegs) {
   const text = labels();
   const reasons = [];
   if (!boards[game.variant].jumps(pegs).length) reasons.push(text.noJumps);
-  if (game.target.length) reasons.push(text.missed);
+  if (targetFor(game).length) reasons.push(text.missed);
   byId('defeat-reason').textContent = reasons.join(' ');
   byId('defeat-pegs').textContent = pegs.length;
-  byId('defeat-jumps').textContent = game.moves.length - 1;
+  byId('defeat-jumps').textContent = jumpCount();
   defeatWindow.render({ heading: text.defeat, closeLabel: text.close });
   defeatWindow.open();
 }
@@ -348,7 +388,7 @@ let openingHint;
 function checkOpening() {
   openingCheck.stop();
   openingHint = null;
-  if (game.moves.length !== 1) return;
+  if (game.puzzle || game.moves.length !== 1) return;
   const opening = game.moves[0][1];
   openingCheck.start({ variant: game.variant, target: game.target, opening }, possible => {
     if (possible && !openingHint) return;
@@ -364,7 +404,7 @@ function checkOpening() {
 let cells;
 function clickField(id) {
   const pegs = position(game);
-  if (boards[game.variant].outcome(pegs, game.target)) return;
+  if (boards[game.variant].outcome(pegs, targetFor(game))) return;
   if (act(game, selected, id)) {
     commit();
     return;
@@ -376,7 +416,7 @@ function clickField(id) {
 function commit() {
   selected = null;
   const pegs = position(game);
-  const result = boards[game.variant].outcome(pegs, game.target);
+  const result = boards[game.variant].outcome(pegs, targetFor(game));
   recordResult(result, pegs.length);
   checkOpening();
   save();
@@ -412,25 +452,28 @@ document.addEventListener('keydown', event => {
 function draw(hint) {
   const text = labels();
   const pegs = position(game);
-  const result = boards[game.variant].outcome(pegs, game.target);
+  const result = boards[game.variant].outcome(pegs, targetFor(game));
   const legal = boards[game.variant].jumps(pegs);
+  const goal = targetFor(game);
   if (byId('holes').dataset.variant !== game.variant) cells = makeFields(byId('holes'), game.variant, clickField);
   cells.forEach(cell => {
     const id = Number(cell.dataset.field);
     const filled = pegs.includes(id);
     const destination = legal.some(m => m.from === selected && m.to === id);
-    const target = game.target.includes(id);
+    const target = goal.includes(id);
+    const number = numberFor(game, id);
+    cell.firstElementChild.textContent = number;
     cell.classList.toggle('filled', filled);
     cell.classList.toggle('target', target);
     cell.classList.toggle('destination', destination);
-    cell.classList.toggle('movable', !result && legal.some(m => m.from === id));
+    cell.classList.toggle('movable', !game.puzzle && !result && legal.some(m => m.from === id));
     cell.setAttribute('aria-pressed', selected === id);
-    cell.setAttribute('aria-label', [(filled ? text.peg : text.hole) + ' ' + id,
+    cell.setAttribute('aria-label', [(filled ? text.peg : text.hole) + ' ' + number,
       target && text.target, destination && text.land].filter(Boolean).join(', '));
     cell.setAttribute('aria-disabled', Boolean(result || (!filled && !destination)));
   });
   const end = result === 'won' ? 'win' : legal.length ? 'missed' : 'lost';
-  const step = !game.moves.length ? 'remove' : selected ? 'land' : 'choose';
+  const step = hasOpening() && !game.moves.length ? 'remove' : selected ? 'land' : 'choose';
   const instructions = byId('instructions');
   let prompt = hint || step;
   if (openingHint && (!selected && !hint || openingHint === 'badOpening')) prompt = openingHint;
@@ -439,7 +482,7 @@ function draw(hint) {
   instructions.toggleAttribute('data-defeat', result === 'lost');
   instructions.textContent = text[prompt];
   byId('remaining').textContent = pegs.length;
-  byId('jump-count').textContent = Math.max(0, game.moves.length - 1);
+  byId('jump-count').textContent = jumpCount();
 }
 const order = mountHistoryOrder(byId('log-sort'), {
   list: byId('log'),
@@ -448,26 +491,26 @@ const order = mountHistoryOrder(byId('log-sort'), {
 
 function renderMoves(text) {
   const log = byId('log');
-  const [opening, ...jumps] = game.moves;
-  byId('empty-log').hidden = Boolean(opening);
+  const opening = hasOpening() && game.moves[0];
+  const jumps = opening ? game.moves.slice(1) : game.moves;
+  byId('empty-log').hidden = Boolean(game.moves.length);
   order.update(jumps.length, preferences.language);
-  log.hidden = !opening;
+  log.hidden = !game.moves.length;
   log.replaceChildren();
-  if (!opening) return;
-
-  const start = document.createElement('li');
-  start.dataset.gcHistoryAnchor = '0';
-  start.className = 'log-opening';
-  start.innerHTML = '<span></span><b class="log-hole"></b><span></span><b></b>';
-  start.children[0].textContent = text.removedPeg;
-  start.children[1].textContent = opening[1];
-  start.children[2].textContent = text.jumps;
-  start.children[3].textContent = jumps.length;
-  log.append(start);
-
+  if (opening) {
+    const start = document.createElement('li');
+    start.dataset.gcHistoryAnchor = '0';
+    start.className = 'log-opening';
+    start.innerHTML = '<span></span><b class="log-hole"></b><span></span><b></b>';
+    start.children[0].textContent = text.removedPeg;
+    start.children[1].textContent = numberFor(game, opening[1]);
+    start.children[2].textContent = text.jumps;
+    start.children[3].textContent = jumps.length;
+    log.append(start);
+  }
   for (let offset = 0; offset < jumps.length; offset++) {
     const i = order.index(offset) + 1;
-    const [from, to] = jumps[i-1];
+    const [from, to] = jumps[i-1].map(id => numberFor(game, id));
     const row = document.createElement('li');
     row.className = 'log-jump';
     row.dataset.gcHistoryAnchor = i;
@@ -502,8 +545,12 @@ function render() {
   byId('contrast').setAttribute('aria-label', text.highContrast);
   byId('large').checked = preferences.large;
   board.setAttribute('aria-label', text.title);
-  byId('holes').setAttribute('aria-label', text[game.variant] + ' · ' + (game.target.length ? text.pattern : text.single));
-  byId('help-board').textContent = text[game.variant];
+  const name = text[game.puzzle] ?? '';
+  byId('puzzle-name').hidden = !name;
+  byId('puzzle-name').textContent = name;
+  byId('holes').setAttribute('aria-label', text[game.variant] + ' · ' + (name || (game.target.length ? text.pattern : text.single)));
+  byId('help-board').textContent = [name, text[game.variant]].filter(Boolean).join(' · ');
+  for (const key of ['boardHelp', 'goalHelp']) byId('help-dialog').querySelector('[data-copy="' + key + '"]').hidden = Boolean(name);
   toolbar.setAttribute('aria-label', text.title);
   for (const element of document.querySelectorAll('[data-copy]')) element.textContent = text[element.dataset.copy];
   byId('fullscreen').setAttribute('aria-pressed', fullscreen);

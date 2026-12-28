@@ -235,3 +235,29 @@ body {
   .board-options input { position: static; }
   .shape { width: 35px; flex: none; gap: 1px; }
 }
+
+#puzzle-name { text-align: center; padding-inline: .5em; line-height: 1.15; overflow-wrap: anywhere; }
+#classic-options:not([hidden]), #puzzle-options:not([hidden]) { display: grid; gap: .75em; }
+.mode-options, .puzzle-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .45em;
+}
+#choices .mode-options label, #choices .puzzle-grid label {
+  box-sizing: border-box;
+  margin: 0;
+  padding: .5em;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+#choices .puzzle-grid label { position: relative; flex-direction: column; justify-content: center; text-align: center; }
+.puzzle-grid input { position: absolute; inset-block-start: .55em; inset-inline-start: .55em; margin: 0; }
+.puzzle-grid .shape { width: min(3.1em, 60%); }
+.shape .vacant { opacity: .25; transform: scale(.65); }
+
+@media (orientation: landscape) and (max-height: 420px) {
+  #choices .puzzle-grid label { flex-direction: row; }
+  .puzzle-grid input { position: static; }
+  .puzzle-grid .shape { width: 35px; }
+}

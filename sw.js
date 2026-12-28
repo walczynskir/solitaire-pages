@@ -1,5 +1,5 @@
-const release = "1.6.1";
-const revision = "8f4866f32d77fa906cc2218cb199d7250eb9dd8962d5991dc2ca6f34c72ead28";
+const release = "1.7.0";
+const revision = "8a649b7edd92b0c344f4c56f3fb4d4b2f52857846d93ee3ec53b7c19820965fd";
 const files = [
   "UI-NOTICES.md",
   "check-target.js",
@@ -23,6 +23,7 @@ const files = [
   "manifest.webmanifest",
   "migration.js",
   "progress.js",
+  "puzzles.js",
   "reachability.js",
   "session.js",
   "strings.js",

@@ -35,7 +35,7 @@
   <link rel="stylesheet" href="vendor/games-chest-ui/shared-victory.css?v=1.35.0-2e72a23fcfcb">
   <link rel="stylesheet" href="vendor/games-chest-ui/history-panel.css?v=1.35.0-2e72a23fcfcb">
   <link rel="stylesheet" href="vendor/games-chest-ui/game-prompt.css?v=1.35.0-2e72a23fcfcb">
-  <link rel="stylesheet" href="game.css">
+  <link rel="stylesheet" href="game.css?v=1.7.0">
   <script defer src="vendor/games-chest-ui/shared-victory.js?v=1.35.0-2e72a23fcfcb"></script>
   <script defer src="https://cloud.umami.is/script.js" data-website-id="a4d24ffd-fa55-44e7-8c3b-dc5a5e42a2f2"
     data-tag="peg-solitaire" data-domains="solitaire.games-chest.com,games-chest.com" data-do-not-track="true" data-exclude-search="true" data-exclude-hash="true"></script>
@@ -52,7 +52,7 @@
   <script defer src="vendor/games-chest-ui/shared-preferences.js?v=1.35.0-2e72a23fcfcb"></script>
   <script defer src="vendor/games-chest-ui/shared-footer.js?v=1.35.0-2e72a23fcfcb"></script>
   <script defer src="vendor/games-chest-ui/shared-progress-backup.js?v=1.35.0-2e72a23fcfcb"></script>
-  <script id="game-entry" type="module" src="game.js?v=1.1.5"
+  <script id="game-entry" type="module" src="game.js?v=1.7.0"
     data-pwa-install="vendor/games-chest-ui/game-install.js?v=1.35.0-2e72a23fcfcb"
     data-pwa-update="vendor/games-chest-ui/game-update.js?v=1.35.0-2e72a23fcfcb"></script>
 </head>
@@ -114,6 +114,7 @@
       <section id="board" data-gc-game-panel aria-label="Samotnik">
         <div class="counts">
           <span><span data-copy="pegs"></span> <b id="remaining"></b></span>
+          <strong id="puzzle-name" hidden></strong>
           <span><span data-copy="jumps"></span> <b id="jump-count"></b></span>
         </div>
         <div id="surface"><div id="holes" class="disc" dir="ltr" role="group"></div></div>
@@ -145,7 +146,7 @@
   </section>
   <div class="footer-details">
     <a id="credits-link" href="credits.html" data-footer-copy="credits" translate="no">Autorzy i licencje</a>
-    <span id="footer-version" translate="no">v1.6.1</span>
+    <span id="footer-version" translate="no">v1.7.0</span>
     <span id="save-note" role="status" translate="no"></span>
   </div>
 </footer>
@@ -197,29 +198,48 @@
       <div class="gc-new-game-dialog__body">
         <p id="reset-warning" data-gc-dialog-warning data-copy="abandon"></p>
         <div id="choices">
-          <fieldset id="boards">
-            <legend data-copy="board"></legend>
-            <div class="board-options">
-              <label class="gc-new-game-dialog__option">
-                <input type="radio" name="variant" value="english" checked>
-                <span class="shape" aria-hidden="true"></span>
-                <span data-copy="english"></span>
-              </label>
-              <label class="gc-new-game-dialog__option">
-                <input type="radio" name="variant" value="french">
-                <span class="shape" aria-hidden="true"></span>
-                <span data-copy="french"></span>
-              </label>
+          <fieldset>
+            <legend data-copy="mode"></legend>
+            <div class="mode-options">
+              <label class="gc-new-game-dialog__option"><input type="radio" name="mode" value="classicMode" checked><span data-copy="classicMode"></span></label>
+              <label class="gc-new-game-dialog__option"><input type="radio" name="mode" value="puzzles"><span data-copy="puzzles"></span></label>
             </div>
           </fieldset>
-          <fieldset>
-            <legend data-copy="target"></legend>
-            <label class="gc-new-game-dialog__option"><input type="radio" name="goal" value="single"><span data-copy="single"></span></label>
-            <label class="gc-new-game-dialog__option"><input type="radio" name="goal" value="pattern"><span data-copy="pattern"></span></label>
-          </fieldset>
-          <div id="design">
-            <p id="design-note"></p>
-            <div class="disc" id="editor" dir="ltr"></div>
+          <div id="classic-options">
+            <fieldset id="boards">
+              <legend data-copy="board"></legend>
+              <div class="board-options">
+                <label class="gc-new-game-dialog__option">
+                  <input type="radio" name="variant" value="english" checked>
+                  <span class="shape" aria-hidden="true"></span>
+                  <span data-copy="english"></span>
+                </label>
+                <label class="gc-new-game-dialog__option">
+                  <input type="radio" name="variant" value="french">
+                  <span class="shape" aria-hidden="true"></span>
+                  <span data-copy="french"></span>
+                </label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend data-copy="target"></legend>
+              <label class="gc-new-game-dialog__option"><input type="radio" name="goal" value="single"><span data-copy="single"></span></label>
+              <label class="gc-new-game-dialog__option"><input type="radio" name="goal" value="pattern"><span data-copy="pattern"></span></label>
+            </fieldset>
+            <div id="design">
+              <p id="design-note"></p>
+              <div class="disc" id="editor" dir="ltr"></div>
+            </div>
+          </div>
+          <div id="puzzle-options" hidden>
+            <fieldset>
+              <legend data-copy="french"></legend>
+              <div class="puzzle-grid" id="french-puzzles"></div>
+            </fieldset>
+            <fieldset>
+              <legend data-copy="english"></legend>
+              <div class="puzzle-grid" id="english-puzzles"></div>
+            </fieldset>
           </div>
         </div>
       </div>
