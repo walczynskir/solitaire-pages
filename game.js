@@ -3,7 +3,7 @@ import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.35.0
 import { mountSettingsDialog } from './vendor/games-chest-ui/shared-settings.js?v=1.35.0-2e72a23fcfcb';
 import { renderUndoButtons, undoRedoText } from './vendor/games-chest-ui/shared-undo-redo.js?v=1.35.0-2e72a23fcfcb';
 import { mountHistoryOrder, mountHistoryPanel } from './vendor/games-chest-ui/history-panel.js?v=1.35.0-2e72a23fcfcb';
-import { copy, languages } from './strings.js?v=1.7.0';
+import { copy, languages } from './strings.js?v=1.8.0';
 import { migrateSave } from './migration.js';
 import { boards, initialVariant, validVariant } from './engine.js';
 import { puzzles, validPuzzle, numberFor, targetFor } from './puzzles.js';
@@ -97,8 +97,9 @@ function variantText(language) {
       remove: [remove, goal].join(' '), choose: goal, boardHelp: '', goalHelp: '' };
   }
   const opening = game.variant === 'english' ? 19 : 1;
-  const format = key => text[key].replace('{opening}', opening);
-  return { ...text, rules: format('rules'), remove: game.target.length ? text.removeAny : format('remove') };
+  if (game.target.length) return { ...text, remove: text.removeAny,
+    rules: [text.removeAny, text.jumpRule, text.markedGoal].join(' ') };
+  return { ...text, remove: text.remove.replace('{opening}', opening) };
 }
 const labels = () => variantText(preferences.language);
 const pending = () => game.started && !progress.results[game.id];
@@ -140,6 +141,7 @@ const renderProgress = GamesChestProgressOverview.mount({
 });
 const renderHelp = GamesChestHelpDialog.mount(byId('help-dialog'), {
   opener: byId('help'),
+  beforeOpen: renderPuzzleGuide,
   restoreFocus: () => GamesChestToolbar.focus(byId('help')),
 });
 const settings = mountSettingsDialog(byId('settings'), {
@@ -277,6 +279,48 @@ function drawShape(shape, variant, occupied) {
     dot.style.gridArea = (row+1) + ' / ' + (col+1);
     if (occupied && !occupied.includes(id)) dot.className = 'vacant';
     shape.append(dot);
+  }
+}
+// Build the diagrams on demand, from the same positions as a fresh match.
+function renderPuzzleGuide() {
+  const guide = byId('puzzle-guide');
+  if (guide.lang === preferences.language) return;
+  const text = labels();
+  guide.lang = preferences.language;
+  byId('guide-total').textContent = Object.keys(puzzles).length;
+  for (const grid of guide.querySelectorAll('.guide-grid')) grid.replaceChildren();
+  for (const [id, preset] of Object.entries(puzzles)) {
+    const { variant, start, target } = preset;
+    const card = document.createElement('section');
+    card.dataset.puzzle = id;
+    const name = document.createElement('h5');
+    name.textContent = text[id];
+    card.append(name);
+
+    function diagram(label, pegs, note) {
+      const figure = document.createElement('figure');
+      const caption = document.createElement('figcaption');
+      caption.textContent = pegs.length ? label + ' · ' + pegs.length : label;
+      figure.append(caption);
+      if (pegs.length) {
+        const shape = document.createElement('span');
+        shape.className = 'shape';
+        shape.setAttribute('role', 'img');
+        const numbers = pegs.map(n => numberFor({ puzzle: id, variant }, n));
+        shape.setAttribute('aria-label', text.pegs + ' ' + numbers.join(', '));
+        drawShape(shape, variant, pegs);
+        figure.append(shape);
+      }
+      if (note) {
+        const description = document.createElement('span');
+        description.textContent = note;
+        figure.append(description);
+      }
+      card.append(figure);
+    }
+    diagram(text.start, start ?? boards[variant].full, start ? '' : text.removeAny);
+    diagram(text.target, target, target.length ? '' : objective(text, id));
+    byId('guide-' + variant).append(card);
   }
 }
 for (const radio of variants) drawShape(radio.parentElement.querySelector('.shape'), radio.value);
@@ -549,7 +593,7 @@ function render() {
   byId('puzzle-name').hidden = !name;
   byId('puzzle-name').textContent = name;
   byId('holes').setAttribute('aria-label', text[game.variant] + ' · ' + (name || (game.target.length ? text.pattern : text.single)));
-  byId('help-board').textContent = [name, text[game.variant]].filter(Boolean).join(' · ');
+  byId('help-board').textContent = [name || text.classicMode, text[game.variant]].join(' · ');
   for (const key of ['boardHelp', 'goalHelp']) byId('help-dialog').querySelector('[data-copy="' + key + '"]').hidden = Boolean(name);
   toolbar.setAttribute('aria-label', text.title);
   for (const element of document.querySelectorAll('[data-copy]')) element.textContent = text[element.dataset.copy];
