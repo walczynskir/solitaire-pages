@@ -1,5 +1,5 @@
 import { boards, validVariant } from './engine.js';
-import { createUndoHistory } from './vendor/games-chest-ui/shared-undo-redo.js?v=1.34.0-93d401e7d39b';
+import { createUndoHistory } from './vendor/games-chest-ui/shared-undo-redo.js?v=1.35.0-2e72a23fcfcb';
 
 export function newMatch({ variant, target }) {
   return { id: crypto.randomUUID(), variant, target, moves: [], started: false, history: createUndoHistory() };
