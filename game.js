@@ -1,8 +1,8 @@
-import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.38.0-8b713c00dcc4';
-import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.38.0-8b713c00dcc4';
-import { mountSettingsDialog } from './vendor/games-chest-ui/shared-settings.js?v=1.38.0-8b713c00dcc4';
-import { renderUndoButtons, undoRedoText } from './vendor/games-chest-ui/shared-undo-redo.js?v=1.38.0-8b713c00dcc4';
-import { mountHistoryOrder, mountHistoryPanel } from './vendor/games-chest-ui/history-panel.js?v=1.38.0-8b713c00dcc4';
+import { bindGamePageFullscreen, mountGamePage } from './vendor/games-chest-ui/game-page.js?v=1.47.0-f63d7ffc3d5a';
+import { mountGameHeader } from './vendor/games-chest-ui/game-header.js?v=1.47.0-f63d7ffc3d5a';
+import { mountSettingsDialog } from './vendor/games-chest-ui/shared-settings.js?v=1.47.0-f63d7ffc3d5a';
+import { renderUndoButtons, undoRedoText } from './vendor/games-chest-ui/shared-undo-redo.js?v=1.47.0-f63d7ffc3d5a';
+import { mountHistoryOrder, mountHistoryPanel } from './vendor/games-chest-ui/history-panel.js?v=1.47.0-f63d7ffc3d5a';
 import { copy, languages } from './strings.js?v=1.8.0';
 import { migrateSave } from './migration.js';
 import { boards, initialVariant, validVariant } from './engine.js';
@@ -450,6 +450,11 @@ function clickField(id) {
   const pegs = position(game);
   if (boards[game.variant].outcome(pegs, targetFor(game))) return;
   if (act(game, selected, id)) {
+    const after = position(game);
+    const won = boards[game.variant].outcome(after, targetFor(game)) === 'won';
+    if (game.puzzle && won) window.GamesChestCoins?.submit('puzzle/'+game.puzzle, {mode:'puzzle',won});
+    else if (!game.puzzle && !game.target.length && after.length <= 10 && (pegs.length > 10 || won))
+      window.GamesChestCoins?.submit(game.id, {mode:'classic',pegs:after.length,won});
     commit();
     return;
   }
@@ -695,3 +700,16 @@ if ('serviceWorker' in navigator) {
     console.warn('Games Chest: could not register the service worker.');
   });
 }
+
+window.GamesChestCoins?.configure({
+  sky:()=>themes().find(entry=>entry.id==='starry-sky'),
+  saved:()=>JSON.parse(localStorage.getItem(storageKey+'.progress'))?.unlocked?.includes('starry-sky'),
+  grant() {
+    if (!progress.unlocked.includes('starry-sky')) {
+      progress.unlocked.push('starry-sky');
+      save();
+    }
+  },
+  use:()=>changePreferences({theme:'starry-sky',contrast:false}),
+  units:()=>labels().bases || labels().base
+});
