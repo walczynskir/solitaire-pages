@@ -1,6 +1,6 @@
 import { boards, validVariant } from './engine.js';
 import { puzzles, targetFor, validPuzzle } from './puzzles.js';
-import { createUndoHistory } from './vendor/games-chest-ui/shared-undo-redo.js?v=1.50.0-cd758626218a';
+import { createUndoHistory } from './vendor/games-chest-ui/shared-undo-redo.js?v=1.51.0-305997c5930b';
 
 export function newMatch({ variant, target, puzzle = '' }) {
   const preset = puzzles[puzzle];
